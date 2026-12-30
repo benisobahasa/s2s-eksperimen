@@ -1,5 +1,5 @@
-"""Ekstraksi klaim deterministik: angka + negasi (Indonesia & Jawa).
-Klaim salah = klaim dari hasil ASR tidak sama dengan klaim dari transkrip referensi."""
+"""Deterministic claim extraction: numbers and negations (Indonesian and Javanese).
+A claim error means the claims in the ASR output differ from those in the reference."""
 import re
 
 UNITS = {
@@ -19,7 +19,7 @@ FIXED = {
 SCALES = {"puluh": 10, "ratus": 100, "atus": 100, "ribu": 1000, "ewu": 1000,
           "juta": 1_000_000, "yuta": 1_000_000, "miliar": 1_000_000_000}
 NEGATIONS = {"tidak", "tak", "bukan", "jangan", "belum", "tanpa",
-             "ora", "dudu", "ojo", "aja", "durung", "boten", "mboten", "sampun"}
+             "ora", "dudu", "ojo", "aja", "durung", "boten", "mboten"}
 TOKEN = re.compile(r"\d+(?:[.,]\d+)*|[^\W\d_]+")
 
 

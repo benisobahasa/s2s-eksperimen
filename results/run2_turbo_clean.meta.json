@@ -1,0 +1,7 @@
+{
+  "model": "large-v3-turbo",
+  "python": "3.13.9",
+  "machine": "arm64",
+  "numpy": "2.6.0",
+  "manifest_sha256": "409793ece3686920d8401bffd04063945f6a4d9574e4e284682b603cb7f64738"
+}

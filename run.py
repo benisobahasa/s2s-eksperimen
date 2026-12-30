@@ -1,4 +1,4 @@
-"""Langkah 1: rusak audio -> ASR -> klaim -> features.csv
+"""Step 1: degrade audio -> ASR -> claims -> features.csv
 python run.py --manifest data/manifest.csv --model small --out out"""
 import argparse, hashlib, json, os, platform, zlib
 from pathlib import Path
@@ -37,7 +37,7 @@ class Whisper:
 
 
 class Mock:
-    """HANYA untuk cek pipa. Angkanya tidak punya arti ilmiah."""
+    """Pipeline check ONLY. The numbers have no scientific meaning."""
     def __call__(self, x, lang, ref):
         r = np.random.default_rng(zlib.crc32(x.tobytes()))
         snr = signal_features(x)["sig_snr"]
@@ -57,11 +57,11 @@ def main():
     ap.add_argument("--mock", action="store_true")
     a = ap.parse_args()
     man = pd.read_csv(a.manifest, dtype={"id": str})
-    man = man[man.text.map(lambda t: bool(claims(str(t))))]   # hanya yang punya klaim
+    man = man[man.text.map(lambda t: bool(claims(str(t))))]   # keep only utterances with claims
     if a.limit:
         man = man.sample(min(a.limit, len(man)), random_state=0)
     if man.empty:
-        raise SystemExit("Tidak ada kalimat yang mengandung angka/negasi.")
+        raise SystemExit("No utterance contains a number or negation.")
     asr = Mock() if a.mock else Whisper(a.model)
     root, out = Path(a.manifest).parent, Path(a.out)
     out.mkdir(exist_ok=True)
@@ -84,7 +84,7 @@ def main():
             "machine": platform.machine(), "numpy": np.__version__,
             "manifest_sha256": hashlib.sha256(Path(a.manifest).read_bytes()).hexdigest()}
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
-    print(f"\nSelesai: {len(rows)} baris -> {out/'features.csv'}")
+    print(f"\nDone: {len(rows)} rows -> {out/'features.csv'}")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Unduh FLEURS (CC-BY-4.0) Indonesia + Jawa dan buat data/manifest.csv."""
+"""Download FLEURS (CC-BY-4.0) Indonesian + Javanese and build data/manifest.csv."""
 import argparse, tarfile
 from pathlib import Path
 import pandas as pd
@@ -9,7 +9,7 @@ ap.add_argument("--split", default="test", choices=["dev", "test"])
 split = ap.parse_args().split
 root = Path("data"); root.mkdir(exist_ok=True)
 rows = []
-for folder, lang in (("id_id", "id"), ("jv_id", "jw")):   # Whisper memakai kode "jw"
+for folder, lang in (("id_id", "id"), ("jv_id", "jw")):   # Whisper uses the code "jw"
     get = lambda f: hf_hub_download("google/fleurs", f"data/{folder}/{f}", repo_type="dataset")
     tsv, tar = get(f"{split}.tsv"), get(f"audio/{split}.tar.gz")
     dest = root / folder
@@ -22,4 +22,4 @@ for folder, lang in (("id_id", "id"), ("jv_id", "jw")):   # Whisper memakai kode
             rows.append({"id": c[0], "path": str(files[c[1]].relative_to(root)),
                          "text": c[2], "lang": lang})
 pd.DataFrame(rows).to_csv(root / "manifest.csv", index=False)
-print(len(rows), "rekaman -> data/manifest.csv")
+print(len(rows), "recordings -> data/manifest.csv")

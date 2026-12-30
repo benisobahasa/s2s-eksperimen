@@ -1,22 +1,50 @@
-# Hasil awal (30 Desember 2026)
+# Results
 
-## Bahasa Indonesia
-FLEURS test, Whisper large-v3-turbo (int8, CPU). 100 rekaman, 80 kalimat unik, 800 baris.
-"Klaim" = angka dan negasi. Tingkat salah tanpa abstain: 12,5%.
+Data: FLEURS test split. A "claim" is a number or a negation word. ASR runs on CPU (int8).
+Gates: A = raw `avg_logprob`, B = model features, C = model + signal features. AURC: lower is better.
 
-| Gate (AURC, kecil = baik) | Kondisi dikenal | Kondisi baru |
+## Run 1: pilot, 29 Dec 2026 (invalid, kept for the record)
+Whisper `small`, mixed Indonesian and Javanese, 20 recordings, 8 conditions.
+Error rate without abstention: 73.8%.
+
+| Unseen conditions | AURC | risk@50% | risk@70% | risk@90% |
+|---|---|---|---|---|
+| A | 0.8728 | 0.950 | 0.714 | 0.708 |
+| B | 0.4116 | 0.487 | 0.625 | 0.708 |
+| C | 0.5732 | 0.525 | 0.643 | 0.722 |
+
+CI95 of AURC C-B: [0.0830, 0.2039].
+
+**Do not draw conclusions from this run.** Temperature was fixed at 0, which disabled Whisper's
+fallback against repetition loops, and `small` failed on Javanese even on clean audio.
+
+## Run 2: model check on clean audio, 30 Dec 2026
+20 recordings, temperature fallback restored.
+
+| Claim error rate | `small` | `large-v3-turbo` |
 |---|---|---|
-| A: avg_logprob | 0,0323 | 0,0323 |
-| B: fitur model | 0,0363 | 0,0358 |
-| C: fitur model + sinyal | 0,0281 | 0,0529 |
+| Indonesian | 0% | 0% |
+| Javanese | 100% | 100% |
 
-CI95 selisih AURC C−B: dikenal [-0,0293; 0,0028], baru [-0,0169; 0,0410].
+`small` often produced other languages for Javanese. `turbo` output was recognisably Javanese,
+but negations such as *ora* were lost or turned into other words (e.g. *orang*). Part of the
+100% comes from the incomplete Javanese number parser, so it is not a measured ASR error rate.
 
-**Kesimpulan: manfaat fitur sinyal belum terbukti.**
+## Run 3: main Indonesian run, 30 Dec 2026
+`large-v3-turbo`, 100 recordings, 80 unique sentences, 800 rows.
+Error rate without abstention: 12.5%.
 
-Salah per kondisi: clean 2%, codec 2%, noise15 4%, reverb 5%, clip 7%, noise5 24%, noise0 51%.
+| Gate | AURC seen | risk@50 / 70 / 90% | AURC unseen | risk@50 / 70 / 90% |
+|---|---|---|---|---|
+| A | 0.0323 | 0.025 / 0.037 / 0.065 | 0.0323 | 0.025 / 0.037 / 0.065 |
+| B | 0.0363 | 0.025 / 0.021 / 0.071 | 0.0358 | 0.025 / 0.025 / 0.071 |
+| C | 0.0281 | 0.025 / 0.032 / 0.068 | 0.0529 | 0.033 / 0.039 / 0.076 |
 
-## Bahasa Jawa (eksploratif)
-Audio bersih, sampel kecil. Semua kalimat Jawa dinilai salah, baik dengan `small` maupun
-`large-v3-turbo`. Penyebabnya campuran: salah dengar (mis. negasi "ora" hilang atau menjadi "orang")
-dan parser angka Jawa yang belum lengkap. Belum dianotasi manual, jadi bukan angka tingkat kesalahan.
+CI95 of AURC C-B: seen [-0.0293, 0.0028], unseen [-0.0169, 0.0410].
+
+| Condition | clean | codec | noise15 | reverb04 | reverb09 | clip | noise5 | noise0 |
+|---|---|---|---|---|---|---|---|---|
+| Error | 2% | 2% | 4% | 5% | 5% | 7% | 24% | 51% |
+
+**Conclusion: a benefit from signal features is not demonstrated.** Whisper's own confidence
+already ranks errors well in this setup.

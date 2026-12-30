@@ -1,33 +1,85 @@
 # s2s-eksperimen
 
-Uji kecil untuk ide S2S-IR: apakah bukti kualitas sinyal membuat keputusan **abstain**
-pada klaim hasil ASR lebih baik daripada confidence model saja?
+A small test of one S2S-IR idea: does evidence about signal quality improve the decision to
+**abstain** on claims extracted from speech, compared with model confidence alone?
 
-Status: eksperimen awal. Hipotesis belum terbukti, lihat [RESULTS.md](RESULTS.md).
+**Status:** early experiment. The hypothesis is not supported so far.
 
-## Menjalankan
+## Results
+Data: FLEURS test split. A claim is a number or a negation word.
+Gates: A = raw `avg_logprob`, B = model features, C = model + signal features. AURC: lower is better.
+
+### Run 1: pilot, 29 Dec 2026 (invalid, kept for the record)
+Whisper `small`, mixed Indonesian and Javanese, 20 recordings, 8 conditions.
+Error rate without abstention: 73.8%.
+
+| Unseen conditions | AURC | risk@50% | risk@70% | risk@90% |
+|---|---|---|---|---|
+| A | 0.8728 | 0.950 | 0.714 | 0.708 |
+| B | 0.4116 | 0.487 | 0.625 | 0.708 |
+| C | 0.5732 | 0.525 | 0.643 | 0.722 |
+
+CI95 of AURC C-B: [0.0830, 0.2039].
+
+**Do not draw conclusions from this run.** Temperature was fixed at 0, which disabled Whisper's
+fallback against repetition loops, and `small` failed on Javanese even on clean audio.
+
+### Run 2: model check on clean audio, 30 Dec 2026
+20 recordings, temperature fallback restored.
+
+| Claim error rate | `small` | `large-v3-turbo` |
+|---|---|---|
+| Indonesian | 0% | 0% |
+| Javanese | 100% | 100% |
+
+`small` often produced other languages for Javanese. `turbo` output was recognisably Javanese,
+but negations such as *ora* were lost or turned into other words (e.g. *orang*). Part of the
+100% comes from the incomplete Javanese number parser, so it is not a measured ASR error rate.
+
+### Run 3: main Indonesian run, 30 Dec 2026
+`large-v3-turbo`, 100 recordings, 80 unique sentences, 800 rows.
+Error rate without abstention: 12.5%.
+
+| Gate | AURC seen | risk@50 / 70 / 90% | AURC unseen | risk@50 / 70 / 90% |
+|---|---|---|---|---|
+| A | 0.0323 | 0.025 / 0.037 / 0.065 | 0.0323 | 0.025 / 0.037 / 0.065 |
+| B | 0.0363 | 0.025 / 0.021 / 0.071 | 0.0358 | 0.025 / 0.025 / 0.071 |
+| C | 0.0281 | 0.025 / 0.032 / 0.068 | 0.0529 | 0.033 / 0.039 / 0.076 |
+
+CI95 of AURC C-B: seen [-0.0293, 0.0028], unseen [-0.0169, 0.0410].
+
+| Condition | clean | codec | noise15 | reverb04 | reverb09 | clip | noise5 | noise0 |
+|---|---|---|---|---|---|---|---|---|
+| Error | 2% | 2% | 4% | 5% | 5% | 7% | 24% | 51% |
+
+**Conclusion: a benefit from signal features is not demonstrated.** Whisper's own confidence
+already ranks errors well in this setup.
+
+## Next step
+Manually annotate negation errors in Javanese ASR (`negation_sheet.py`).
+
+## Setup
     python3 -m venv .venv && source .venv/bin/activate
     pip install -r requirements.txt
     python test_claims.py
     python prep_fleurs.py --split test
+
+## Reproduce the Indonesian run
     python -c "import pandas as pd; d=pd.read_csv('data/manifest.csv',dtype={'id':str}); d[d.lang=='id'].to_csv('data/manifest_id.csv',index=False)"
     python run.py --manifest data/manifest_id.csv --model large-v3-turbo --limit 100 --out out-id
     python evaluate.py out-id/features.csv
 
-Variabel `CONDS=clean` membatasi kondisi audio. `--mock` hanya untuk mengecek alur.
+## Javanese negation study
+    python negation_sheet.py manifest
+    CONDS=clean python run.py --manifest data/manifest_jw_neg.csv --model large-v3-turbo --limit 100 --out out-jw
+    python negation_sheet.py sheet
 
-## Isi
-- `run.py`: rusak audio, ASR, ekstrak klaim, simpan fitur
-- `evaluate.py`: gate A/B/C, AURC, bootstrap per kalimat
-- `audio.py`: degradasi dan fitur sinyal
-- `claims.py`: ekstraksi angka dan negasi (Indonesia, Jawa)
-- `prep_fleurs.py`: unduh FLEURS
+`CONDS` limits the audio conditions. `--mock` only checks the pipeline.
 
-## Batasan
-- Satu model dan satu bahasa untuk hasil utama; noise, reverb, codec disimulasikan.
-- Klaim hanya angka dan negasi; parser Jawa belum lengkap.
+## Limitations
+- One model and one language for the main result; noise, reverb and codec are simulated.
+- Claims cover numbers and negations only; the Javanese number parser is incomplete.
 
-## Data dan lisensi
-Audio tidak disertakan. Transkrip di `results/` berasal dari
-[FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC-BY-4.0).
-Kode: MIT.
+## Data and license
+Audio is not included. Transcripts in `results/` come from
+[FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC-BY-4.0). Code: MIT.

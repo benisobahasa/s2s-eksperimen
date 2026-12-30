@@ -1,8 +1,8 @@
-"""Langkah 2: bandingkan gate abstain.
-  A = avg_logprob mentah
-  B = regresi logistik, fitur model
-  C = regresi logistik, fitur model + sinyal
-Hipotesis didukung bila CI 95% dari AURC(C) - AURC(B) seluruhnya < 0."""
+"""Step 2: compare abstention gates.
+  A = raw avg_logprob
+  B = logistic regression on model features
+  C = logistic regression on model + signal features
+The hypothesis is supported if the 95% CI of AURC(C) - AURC(B) lies entirely below 0."""
 import argparse
 import numpy as np, pandas as pd
 from sklearn.linear_model import LogisticRegression
@@ -17,7 +17,7 @@ def predict(df, cols, unseen=False):
     p = np.full(len(df), np.nan)
     y, X = df.wrong.to_numpy(), df[cols].to_numpy()
     folds = list(GroupKFold(5).split(X, y, df.id))
-    if unseen:   # kondisi DAN kalimat uji tidak pernah dilihat saat latih
+    if unseen:   # test condition AND sentences are both unseen in training
         folds = [(tr[np.isin(tr, c_tr)], te[np.isin(te, c_te)])
                  for c_tr, c_te in LeaveOneGroupOut().split(X, y, df.cond)
                  for tr, te in folds]
@@ -38,7 +38,7 @@ def curve(wrong, risk):
 
 def report(df, scores, title, n_boot=2000):
     y = df.wrong.to_numpy()
-    print(f"\n== {title} == (tingkat salah tanpa abstain: {y.mean():.3f})")
+    print(f"\n== {title} == (error rate without abstention: {y.mean():.3f})")
     print("gate      AURC   " + "  ".join(f"risk@{int(c*100)}%" for c in COVERAGE))
     for name, s in scores.items():
         c = curve(y, s)
@@ -47,12 +47,12 @@ def report(df, scores, title, n_boot=2000):
     groups = [g for g in df.groupby("id").indices.values()]
     rng = np.random.default_rng(0)
     diffs = []
-    for _ in range(n_boot):   # bootstrap per kalimat, bukan per baris
+    for _ in range(n_boot):   # bootstrap over sentences, not rows
         idx = np.concatenate([groups[i] for i in rng.integers(0, len(groups), len(groups))])
         diffs.append(curve(y[idx], scores["C"][idx]).mean() - curve(y[idx], scores["B"][idx]).mean())
     lo, hi = np.percentile(diffs, [2.5, 97.5])
-    verdict = ("fitur sinyal MEMBANTU" if hi < 0 else
-               "fitur sinyal MEMPERBURUK" if lo > 0 else "BELUM terbukti")
+    verdict = ("signal features HELP" if hi < 0 else
+               "signal features HURT" if lo > 0 else "NOT demonstrated")
     print(f"AURC C-B, CI95: [{lo:.4f}, {hi:.4f}] -> {verdict}")
 
 
@@ -61,12 +61,12 @@ def main():
     ap.add_argument("csv", nargs="?", default="out/features.csv")
     df = pd.read_csv(ap.parse_args().csv, dtype={"id": str})
     if df.id.nunique() < 5 or df.wrong.nunique() < 2:
-        raise SystemExit("Butuh >=5 kalimat dan ada contoh benar serta salah.")
+        raise SystemExit("Need >=5 sentences with both correct and wrong examples.")
     mod = [c for c in df if c.startswith("mod_")]
     sig = [c for c in df if c.startswith("sig_")]
-    print(f"{df.id.nunique()} kalimat, {len(df)} baris")
+    print(f"{df.id.nunique()} sentences, {len(df)} rows")
     print(df.groupby(["lang", "cond"]).wrong.mean().unstack(0).round(3))
-    for unseen, title in ((False, "Kondisi dikenal"), (True, "Kondisi baru (drift)")):
+    for unseen, title in ((False, "Seen conditions"), (True, "Unseen conditions (drift)")):
         scores = {"A": -df.mod_logprob.to_numpy(),
                   "B": predict(df, mod, unseen), "C": predict(df, mod + sig, unseen)}
         report(df, scores, title)

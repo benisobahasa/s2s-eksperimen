@@ -1,4 +1,4 @@
-"""Perusakan audio terkontrol dan fitur sinyal (diukur dari audio saja)."""
+"""Controlled audio degradation and signal features (measured from audio only)."""
 import numpy as np
 from scipy.signal import butter, sosfilt, resample_poly, fftconvolve
 
@@ -21,7 +21,7 @@ def _reverb(x, rt60, rng):
 
 
 def _codec(x):
-    """8 kHz + mu-law 8 bit (mirip telepon)."""
+    """8 kHz + 8-bit mu-law (telephone-like)."""
     y = resample_poly(x, 1, 2)
     y = np.clip(y, -1, 1)
     c = np.sign(y) * np.log1p(255 * np.abs(y)) / np.log(256)

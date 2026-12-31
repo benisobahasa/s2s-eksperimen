@@ -48,3 +48,34 @@ CI95 of AURC C-B: seen [-0.0293, 0.0028], unseen [-0.0169, 0.0410].
 
 **Conclusion: a benefit from signal features is not demonstrated.** Whisper's own confidence
 already ranks errors well in this setup.
+
+## Run 4: Javanese negation on clean audio, 30 Dec 2026
+`large-v3-turbo`, 74 FLEURS sentences containing a negation word, no audio degradation.
+One annotator (a native Javanese speaker, the author) labeled whether the negation survived in the
+ASR output, without seeing confidence scores.
+
+| Label | Sentences |
+|---|---|
+| Negation preserved | 36 |
+| Negation broken | 28 |
+| Unlabeled | 10 |
+
+**Negation was broken in 28 of 64 labeled sentences (44%, CI95 about 32-56%).**
+
+| Confidence signal | AUROC for broken negation | CI95 |
+|---|---|---|
+| Mean log-probability | 0.76 | 0.62-0.88 |
+| Lowest word probability | 0.61 | 0.46-0.75 |
+| Probability of number/negation words in the output | 0.54 | 0.40-0.69 |
+
+Keeping only the most confident half still leaves 7 of 32 (22%) broken. Confidence helps,
+but it is not a reliable safeguard here.
+
+**Caveats**
+- Single annotator, no inter-annotator agreement, no fixed written guideline yet.
+- A first labeling pass judged whole sentences rather than negation; it was discarded and redone.
+- The 10 unlabeled sentences were considered neutral by the annotator, although their references
+  contain a negation word. Counting them, the rate lies between 38% and 51%.
+- One ASR model, one dataset.
+
+Reproduce: `python analyze_negation.py`

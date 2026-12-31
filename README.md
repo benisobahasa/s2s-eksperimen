@@ -3,7 +3,7 @@
 A small test of one S2S-IR idea: does evidence about signal quality improve the decision to
 **abstain** on claims extracted from speech, compared with model confidence alone?
 
-**Status:** early experiment. Signal features have not been shown to help. A separate finding: Javanese negation is often broken.
+**Status:** early experiment. Signal features have not been shown to help. A separate finding: Whisper `large-v3-turbo` often breaks Javanese negation; two other models drop negators far less often.
 
 ## Results
 Data: FLEURS test split. A claim is a number or a negation word.
@@ -55,7 +55,7 @@ CI95 of AURC C-B: seen [-0.0293, 0.0028], unseen [-0.0169, 0.0410].
 **Conclusion: a benefit from signal features is not demonstrated.** Whisper's own confidence
 already ranks errors well in this setup.
 
-### Run 4: Javanese negation on clean audio, 30 Dec 2026
+### Run 4: Javanese negation with Whisper large-v3-turbo, clean audio, 30 Dec 2026
 `large-v3-turbo`, 74 FLEURS sentences containing a negation word, no audio degradation.
 One annotator (a native Javanese speaker, the author) labeled whether the negation survived in the
 ASR output, without seeing confidence scores.
@@ -86,8 +86,50 @@ but it is not a reliable safeguard here.
 
 Reproduce: `python analyze_negation.py`
 
+### Run 5: three annotators and two more models, 31 Dec 2026
+Two additional annotators (A, B) labeled the same 74 sentences with a form that hid the
+first labels and all scores. Agreement on preserved/broken:
+
+| Pair | n | Agreement | Cohen's kappa |
+|---|---|---|---|
+| author vs A | 62 | 89% | 0.77 |
+| author vs B | 64 | 89% | 0.78 |
+| A vs B | 69 | 97% | 0.94 |
+
+**Majority label: turbo negation broken in 35 of 71 sentences (49%).**
+Confidence AUROC 0.72; in the most confident half, 11 of 35 are still broken.
+
+Model comparison (MMS-1b Javanese adapter, and `mainbreach1992/whisper-java-SLR41-SLR35`)
+and disagreement detectors, scored against the majority labels:
+
+```
+Exact negator recall against the reference (automatic proxy, not human labels)
+  turbo       40/84 = 47.6%
+  mms         81/84 = 96.4%
+  whisper_jv  76/84 = 90.5%
+
+AUROC for broken turbo negation, n=71; difference is against confidence
+  confidence (baseline)                0.725  diff CI95 [+0.000, +0.000]
+  disagreement mms                     0.766  diff CI95 [-0.089, +0.165]
+  negator mismatch mms                 0.888  diff CI95 [+0.014, +0.317]
+  confidence + disagreement mms        0.775  diff CI95 [-0.025, +0.120]
+  disagreement whisper_jv              0.827  diff CI95 [-0.024, +0.230]
+  negator mismatch whisper_jv          0.873  diff CI95 [+0.018, +0.285]
+  confidence + disagreement whisper_jv 0.817  diff CI95 [+0.018, +0.171]
+```
+
+**How to read this**
+- Negator recall is exact string matching, not human judgement of the other models.
+- The severe negator loss is specific to `large-v3-turbo` among the three models tested.
+- Six detector signals were compared without correction. The planned primary signal is
+  plain `disagreement`; a single marginal interval above zero is not evidence on its own.
+- The annotation guide was written after the author's first labels.
+- MMS training may include FLEURS training data, which could favour it here.
+
+Reproduce: `python second_models.py && python report.py`
+
 ## Next steps
-A second annotator, a written annotation guideline, and at least one more ASR model.
+Human labels for the other two models, more sentences, and recordings in the Pantura Rembang dialect.
 
 ## Setup
     python3 -m venv .venv && source .venv/bin/activate

@@ -1,6 +1,9 @@
 #!/bin/sh
 # Run from the experiment folder: sh push.sh
 set -e
-git add README.md RESULTS.md analyze_negation.py negation_sheet.py push.sh results/negation_annotations.csv results/run4_javanese_clean.csv
-git diff --cached --quiet || git commit -m "Add Javanese negation study"
+python report.py
+git add README.md RESULTS.md ANNOTATION_GUIDE.md .gitignore requirements-models.txt push.sh
+git add report.py second_models.py disagreement.py kappa.py make_rater_form.py
+git add results/rater_a.csv results/rater_b.csv results/negation_majority.csv results/model_mms.csv results/model_whisper_jv.csv
+git diff --cached --quiet || git commit -m "Add three-annotator labels and model comparison"
 git push -u origin main

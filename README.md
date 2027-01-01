@@ -165,3 +165,6 @@ Human labels for the other two models, more sentences, and recordings in the Pan
 ## Data and license
 Audio is not included. Transcripts in `results/` come from
 [FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC-BY-4.0). Code: MIT.
+
+## Report
+[Negation Failures in Javanese Speech Recognition (PDF)](docs/javanese-negation-report.pdf)

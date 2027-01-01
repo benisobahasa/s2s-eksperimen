@@ -128,6 +128,15 @@ AUROC for broken turbo negation, n=71; difference is against confidence
 
 Reproduce: `python second_models.py && python report.py`
 
+### Run 6
+Confirmation study (preregistered in PREREGISTRATION.md), 1 Jan 2027.
+36 new sentences (FLEURS jv_id dev), three annotators, pairwise kappa 0.89-0.94.
+
+- Turbo negation broken: 20/36 (56%).
+- AUROC: confidence 0.653, negator mismatch 0.838.
+- Difference CI95 [-0.071, +0.444].
+- **Primary hypothesis: NOT SUPPORTED.** Same direction as before, but not established.
+
 ## Next steps
 Human labels for the other two models, more sentences, and recordings in the Pantura Rembang dialect.
 

@@ -1,0 +1,5 @@
+n=36, broken=20 (56%)
+AUROC confidence 0.653
+AUROC negator mismatch 0.838
+difference CI95 [-0.071, +0.444]
+Primary hypothesis: NOT SUPPORTED

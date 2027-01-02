@@ -137,6 +137,17 @@ Confirmation study (preregistered in PREREGISTRATION.md), 1 Jan 2027.
 - Difference CI95 [-0.071, +0.444].
 - **Primary hypothesis: NOT SUPPORTED.** Same direction as before, but not established.
 
+### Run 7
+Second preregistered confirmation (PREREGISTRATION2.md), 1 Jan 2027.
+150 sentences (FLEURS jv_id train), three annotators, pairwise kappa 0.82-0.89.
+
+- Turbo negation broken: 62/150 (41%).
+- AUROC: confidence 0.555, negator mismatch 0.834; difference CI95 [+0.169, +0.389].
+- **Primary hypothesis: SUPPORTED.**
+- Exploratory, not established: numbers (n=30) and time markers (n=46).
+
+Full report: [PDF](docs/javanese-negation-report.pdf)
+
 ## Next steps
 Human labels for the other two models, more sentences, and recordings in the Pantura Rembang dialect.
 
